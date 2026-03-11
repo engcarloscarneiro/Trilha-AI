@@ -1,0 +1,2565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trilha de IA — Carlos Carneiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #0e0e16;
+    --bg3: #13131e;
+    --surface: #16161f;
+    --surface2: #1c1c28;
+    --border: rgba(255,255,255,0.06);
+    --border2: rgba(255,255,255,0.1);
+    --gold: #e8c96d;
+    --gold2: #f0d88a;
+    --gold-dim: rgba(232,201,109,0.12);
+    --gold-dim2: rgba(232,201,109,0.06);
+    --cyan: #4dd9e0;
+    --cyan-dim: rgba(77,217,224,0.1);
+    --red: #e05c5c;
+    --green: #5ce09b;
+    --green-dim: rgba(92,224,155,0.1);
+    --purple: #9b7fe8;
+    --text: #e8e6f0;
+    --text2: #9b99aa;
+    --text3: #5c5a6a;
+    --radius: 12px;
+    --radius2: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Instrument Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 80px 24px;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(232,201,109,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 80% 80%, rgba(77,217,224,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse 30% 30% at 20% 70%, rgba(155,127,232,0.04) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 0%, transparent 80%);
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(232,201,109,0.2);
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(42px, 7vw, 88px);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 24px;
+    animation: fadeUp 0.8s ease 0.1s both;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .hero-sub {
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--text2);
+    max-width: 540px;
+    margin-bottom: 48px;
+    animation: fadeUp 0.8s ease 0.2s both;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 0.8s ease 0.3s both;
+  }
+
+  .hero-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hero-stat .num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .hero-stat .label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .hero-scroll {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    animation: fadeUp 1s ease 0.6s both;
+  }
+
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollLine 1.5s ease infinite;
+  }
+
+  @keyframes scrollLine {
+    0% { transform: scaleY(0); transform-origin: top; }
+    50% { transform: scaleY(1); transform-origin: top; }
+    51% { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* NAV */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+  }
+
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav-inner::-webkit-scrollbar { display: none; }
+
+  .nav-item {
+    flex-shrink: 0;
+    padding: 16px 20px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.06em;
+    color: var(--text3);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .nav-item:hover, .nav-item.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 80px 24px;
+  }
+
+  /* SECTION HEADERS */
+  .section-header {
+    margin-bottom: 48px;
+  }
+
+  .section-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
+  }
+
+  .section-tag::before {
+    content: '';
+    width: 20px;
+    height: 1px;
+    background: var(--text3);
+  }
+
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 4vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .section-title em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .section-desc {
+    margin-top: 12px;
+    font-size: 15px;
+    color: var(--text2);
+    line-height: 1.6;
+    max-width: 600px;
+  }
+
+  /* MODULE */
+  .module {
+    margin-bottom: 72px;
+  }
+
+  .module-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 28px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .module-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .module-info h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .module-info p {
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: all 0.25s ease;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(232,201,109,0.3), transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .card:hover {
+    border-color: var(--border2);
+    background: var(--surface2);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(232,201,109,0.08);
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  .card.complementary {
+    opacity: 0.75;
+  }
+
+  .card.complementary:hover {
+    opacity: 1;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .badge-type-podcast { background: rgba(155,127,232,0.12); color: var(--purple); border: 1px solid rgba(155,127,232,0.2); }
+  .badge-type-audiobook { background: rgba(232,201,109,0.1); color: var(--gold); border: 1px solid rgba(232,201,109,0.2); }
+  .badge-type-curso { background: rgba(77,217,224,0.1); color: var(--cyan); border: 1px solid rgba(77,217,224,0.2); }
+  .badge-type-video { background: rgba(224,92,92,0.1); color: var(--red); border: 1px solid rgba(224,92,92,0.2); }
+  .badge-type-newsletter { background: rgba(92,224,155,0.1); color: var(--green); border: 1px solid rgba(92,224,155,0.2); }
+  .badge-type-ensaio { background: rgba(232,201,109,0.08); color: var(--text2); border: 1px solid var(--border); }
+  .badge-type-blog { background: rgba(232,201,109,0.08); color: var(--text2); border: 1px solid var(--border); }
+
+  .badge-level-iniciante { background: rgba(92,224,155,0.08); color: var(--green); border: 1px solid rgba(92,224,155,0.15); }
+  .badge-level-intermediario { background: rgba(232,201,109,0.08); color: var(--gold); border: 1px solid rgba(232,201,109,0.15); }
+  .badge-level-avancado { background: rgba(224,92,92,0.08); color: var(--red); border: 1px solid rgba(224,92,92,0.15); }
+
+  .gym-badge {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .gym-high { background: rgba(92,224,155,0.12); border: 1px solid rgba(92,224,155,0.25); }
+  .gym-mid { background: rgba(232,201,109,0.1); border: 1px solid rgba(232,201,109,0.2); }
+  .gym-low { background: rgba(224,92,92,0.08); border: 1px solid rgba(224,92,92,0.15); }
+
+  .card-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    line-height: 1.3;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .card-source {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    letter-spacing: 0.04em;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text2);
+    flex: 1;
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+  }
+
+  .meta-icon { font-size: 10px; }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .cost-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+
+  .cost-free { color: var(--green); }
+  .cost-paid { color: var(--text3); }
+
+  .access-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(232,201,109,0.2);
+    color: var(--gold);
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .access-btn:hover {
+    background: rgba(232,201,109,0.2);
+    border-color: rgba(232,201,109,0.4);
+    transform: translateX(2px);
+  }
+
+  .access-btn svg {
+    width: 10px;
+    height: 10px;
+    transition: transform 0.2s;
+  }
+
+  .access-btn:hover svg { transform: translateX(2px); }
+
+  /* COMPLEMENTARY LABEL */
+  .complementary-label {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+
+  /* TOP 10 SECTION */
+  .top10 {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 80px;
+  }
+
+  .top10-header {
+    padding: 28px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .top10-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(232,201,109,0.2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .top10-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--text);
+  }
+
+  .top10-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+
+  .top10-item:last-child { border-bottom: none; }
+  .top10-item:hover { background: var(--surface2); }
+
+  .top10-rank {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--text3);
+    line-height: 1;
+    min-width: 28px;
+    padding-top: 2px;
+  }
+
+  .top10-rank.gold-rank { color: var(--gold); }
+  .top10-rank.silver-rank { color: #9ba0aa; }
+  .top10-rank.bronze-rank { color: #9b7a5c; }
+
+  .top10-content { flex: 1; }
+
+  .top10-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .top10-why {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .top10-gym {
+    font-size: 18px;
+    padding-top: 2px;
+  }
+
+  .top10-link {
+    color: var(--text);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .top10-link:hover {
+    color: var(--gold);
+  }
+
+  /* PLANOS */
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 80px;
+  }
+
+  .plan-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .plan-header {
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .plan-duration {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  .plan-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--text);
+  }
+
+  .plan-desc {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .plan-body { padding: 20px 24px; }
+
+  .plan-week {
+    margin-bottom: 16px;
+  }
+
+  .plan-week-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .plan-week-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .plan-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.4;
+  }
+
+  .plan-item::before {
+    content: '→';
+    color: var(--gold);
+    flex-shrink: 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding-top: 1px;
+  }
+
+  /* ACADEMIA LIST */
+  .gym-list {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 80px;
+  }
+
+  .gym-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    transition: all 0.2s;
+  }
+
+  .gym-item:hover {
+    border-color: var(--border2);
+    background: var(--surface2);
+  }
+
+  .gym-tier {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .tier-1 { background: rgba(92,224,155,0.12); color: var(--green); border: 1px solid rgba(92,224,155,0.25); }
+  .tier-2 { background: rgba(232,201,109,0.1); color: var(--gold); border: 1px solid rgba(232,201,109,0.2); }
+
+  .gym-info { flex: 1; }
+
+  .gym-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .gym-detail {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .gym-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text3);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border2), transparent);
+    margin: 80px 0;
+  }
+
+  /* PROGRESS OVERVIEW */
+  .progress-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px;
+    margin-bottom: 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-section::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(232,201,109,0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .progress-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 24px;
+    margin-top: 32px;
+  }
+
+  .progress-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+
+  .progress-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+    align-items: center;
+  }
+
+  .filter-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-right: 4px;
+  }
+
+  .filter-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    color: var(--gold);
+    border-color: rgba(232,201,109,0.3);
+    background: var(--gold-dim);
+  }
+
+  /* ALERT BOX */
+  .alert {
+    background: rgba(232,201,109,0.04);
+    border: 1px solid rgba(232,201,109,0.15);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 var(--radius2) var(--radius2) 0;
+    padding: 16px 20px;
+    margin-bottom: 32px;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  .alert strong {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  /* FOOTER */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 48px 24px;
+    text-align: center;
+  }
+
+  .footer-inner {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .footer-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--text2);
+    margin-bottom: 12px;
+  }
+
+  .footer-logo em { color: var(--gold); font-style: italic; }
+
+  .footer-text {
+    font-size: 12px;
+    color: var(--text3);
+    line-height: 1.6;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 640px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    .module-header { flex-direction: column; gap: 8px; }
+    .top10-item { padding: 16px 20px; }
+    .progress-section { padding: 24px; }
+    .plans { grid-template-columns: 1fr; }
+  }
+
+  /* HERO AUTHOR CREDIT */
+  .hero-author-credit {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    margin-top: 8px;
+    text-transform: uppercase;
+  }
+  .hero-author-link {
+    color: var(--gold);
+    text-decoration: none;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+  .hero-author-link:hover { opacity: 1; }
+
+  /* AUTHOR FOOTER */
+  .author-footer {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    padding: 60px 24px 48px;
+  }
+  .author-footer-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 28px;
+  }
+  .author-photo-wrap {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+  .author-avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+    overflow: hidden;
+  }
+  .author-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+  .author-qr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .author-qr img {
+    width: 80px;
+    height: 80px;
+    border-radius: 6px;
+    opacity: 0.85;
+    filter: invert(1) brightness(0.7) sepia(1) hue-rotate(5deg) saturate(0.4);
+  }
+  .author-qr span {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+  .author-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .author-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .author-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--text);
+    margin-bottom: 4px;
+    letter-spacing: 0.01em;
+  }
+  .author-title {
+    font-size: 13px;
+    color: var(--gold);
+    opacity: 0.8;
+    margin-bottom: 14px;
+    font-weight: 400;
+  }
+  .author-bio {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text2);
+    max-width: 480px;
+    margin-bottom: 18px;
+    text-align: center;
+  }
+  .author-linkedin-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid rgba(232,201,109,0.2);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--gold-dim2);
+    transition: all 0.2s;
+  }
+  .author-linkedin-btn:hover {
+    background: var(--gold-dim);
+    border-color: rgba(232,201,109,0.4);
+  }
+  .author-linkedin-btn svg {
+    opacity: 0.8;
+  }
+  .footer-copy {
+    text-align: center;
+    margin-top: 40px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+  @media (max-width: 600px) {
+    .author-footer-inner {
+      align-items: center;
+      gap: 24px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+
+  <div class="hero-badge">Preparado por <a href="https://www.linkedin.com/in/carlos-carneiro-pmp" target="_blank" style="color:var(--gold);text-decoration:none;">Carlos Carneiro</a> · 2026</div>
+
+  <h1>Trilha de<br><em>Inteligência</em><br>Artificial</h1>
+
+  <p class="hero-sub">
+    Uma jornada de aprendizado progressivo — do conceitual ao técnico, do histórico ao estratégico —
+    preparada para ser consumida em movimento.
+  </p>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span class="num">8</span>
+      <span class="label">Módulos</span>
+    </div>
+    <div class="hero-stat">
+      <span class="num">28</span>
+      <span class="label">Materiais</span>
+    </div>
+    <div class="hero-stat">
+      <span class="num">~180h</span>
+      <span class="label">De conteúdo</span>
+    </div>
+    <div class="hero-stat">
+      <span class="num">3</span>
+      <span class="label">Planos de estudo</span>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    scroll
+  </div>
+</section>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#modulos" class="nav-item">Módulos</a>
+    <a href="#top10" class="nav-item">Top 10</a>
+    
+    <a href="#planos" class="nav-item">Planos de Estudo</a>
+    <a href="#evolucao" class="nav-item">Evolução</a>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- PROGRESS OVERVIEW -->
+  <div class="progress-section">
+    <div class="section-header" style="margin-bottom: 0;">
+      <div class="section-tag">Visão geral · Cobertura da trilha</div>
+      <h2 class="section-title">O que você vai <em>dominar</em></h2>
+    </div>
+    <div class="progress-grid">
+      <div class="progress-item">
+        <div class="progress-label">História & Fundamentos</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:95%"></div></div>
+        <div class="progress-value">95% — cobertura profunda</div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-label">ML & Deep Learning</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:80%"></div></div>
+        <div class="progress-value">80% — compreensão sólida</div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-label">LLMs & IA Generativa</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:90%"></div></div>
+        <div class="progress-value">90% — cobertura excelente</div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-label">Ética & Riscos</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:88%"></div></div>
+        <div class="progress-value">88% — visão crítica completa</div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-label">Negócios & Estratégia</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:85%"></div></div>
+        <div class="progress-value">85% — aplicação executiva</div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-label">Implementação Técnica</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:55%"></div></div>
+        <div class="progress-value">55% — requer sessão sentado</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULES -->
+  <section id="modulos">
+    <div class="section-header">
+      <div class="section-tag">Trilha principal</div>
+      <h2 class="section-title">8 módulos, do zero <em>ao avançado</em></h2>
+      <p class="section-desc">Cada módulo constrói sobre o anterior.</p>
+    </div>
+
+    <div class="filter-bar">
+      <span class="filter-label">Filtrar:</span>
+      <button class="filter-btn active" onclick="filterCards('all', this)">Todos</button>
+      <button class="filter-btn" onclick="filterCards('video', this)">Vídeos/Palestras</button>
+      <button class="filter-btn" onclick="filterCards('podcast', this)">Podcasts</button>
+      <button class="filter-btn" onclick="filterCards('curso', this)">Cursos</button>
+      <button class="filter-btn" onclick="filterCards('video', this)">Vídeos</button>
+      
+      <button class="filter-btn" onclick="filterCards('free', this)">Gratuitos</button>
+    </div>
+
+    <!-- MODULE 1 -->
+    <div class="module" id="mod1">
+      <div class="module-header">
+        <span class="module-num">MOD 01</span>
+        <div class="module-info">
+          <h2>O que é IA — Fundamentos, Conceitos e História</h2>
+          <p>O ponto de partida. Vocabulário, visão de mundo e contexto histórico antes de qualquer técnica.</p>
+        </div>
+      </div>
+      <div class="cards-grid">
+
+        <div class="card" data-type="curso" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-curso">Curso</span>
+              <span class="badge badge-level-iniciante">Iniciante</span>
+            </div>
+          </div>
+          <div class="card-title">CS50's Introduction to Artificial Intelligence with Python</div>
+          <div class="card-source">David Malan & Brian Yu · Harvard University</div>
+          <div class="card-desc">O melhor curso gratuito de fundamentos de IA do mundo — produzido por Harvard, disponível integralmente no YouTube. Cobre busca, otimização, ML, redes neurais e NLP de forma verbal e clara. Sem custo algum.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~12 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🎧</span> Áudio funciona bem</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ 100% Gratuito · YouTube</span>
+            <a href="https://www.youtube.com/watch?v=gR8QvFmNuLE" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="curso" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-curso">Curso Interativo</span>
+              <span class="badge badge-level-iniciante">Iniciante</span>
+            </div>
+          </div>
+          <div class="card-title">Elements of AI</div>
+          <div class="card-source">University of Helsinki + MinnaLearn</div>
+          <div class="card-desc">O mais completo curso gratuito de fundamentos de IA do mundo. Mais de 2M de alunos, 170 países. Cobre história, ML, redes neurais, ética — sem programação. Requer tela para exercícios.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~15–30 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês / PT</span>
+            <span class="meta-item"><span class="meta-icon">📖</span> Leitura focada</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Totalmente gratuito</span>
+            <a href="https://course.elementsofai.com/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Life 3.0: Being Human in the Age of Artificial Intelligence</div>
+          <div class="card-source">Max Tegmark · MIT</div>
+          <div class="card-desc">O livro mais completo e equilibrado sobre IA para não-especialistas. Cobre história, futuro, ética e riscos. Escolha de Barack Obama em 2018. Narração excelente, linguagem narrativa sem dependência visual.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~11 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://lexfridman.com/max-tegmark-3/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-iniciante">Iniciante</span>
+            </div>
+          </div>
+          <div class="card-title">AI Superpowers: China, Silicon Valley, and the New World Order</div>
+          <div class="card-source">Kai-Fu Lee · Ex-presidente Google China</div>
+          <div class="card-desc">Visão geopolítica e econômica sobre IA que nenhum livro técnico oferece. Corrida EUA vs. China, impacto no trabalho, identidade humana. Jornalismo narrativo, zero técnico — ideal para treino pesado.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~9 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🏃</span> Treino pesado ok</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.ted.com/talks/kai_fu_lee_how_ai_can_save_our_humanity" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="video" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-iniciante">Iniciante</span>
+            </div>
+          </div>
+          <div class="card-title">A Brief History of Artificial Intelligence</div>
+          <div class="card-source">Michael Wooldridge · Oxford University</div>
+          <div class="card-desc">Melhor livro de história da IA disponível. Tom de palestra universitária, muito claro. Toda a trajetória da IA — de Turing até os LLMs, winters de IA, ondas, conquistas e fracassos.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~9 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.youtube.com/watch?v=ad79nYk2keg" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MODULE 2 -->
+    <div class="module" id="mod2">
+      <div class="module-header">
+        <span class="module-num">MOD 02</span>
+        <div class="module-info">
+          <h2>Machine Learning e Deep Learning</h2>
+          <p>Como as máquinas aprendem. Do conceitual ao técnico — com e sem tela.</p>
+        </div>
+      </div>
+      <div class="cards-grid">
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Série de Vídeos</span>
+              <span class="badge badge-level-intermediario">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">But What Is a Neural Network? — Deep Learning Series</div>
+          <div class="card-source">3Blue1Brown (Grant Sanderson)</div>
+          <div class="card-desc">A melhor explicação visual de redes neurais, backpropagation, transformers e LLMs existente no mundo. ESSENCIAL — apesar de visual, é o que faz os conceitos "clicarem". Assista em casa, mas não pule.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~4 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">👁️</span> Alta dependência visual</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://www.3blue1brown.com/topics/neural-networks" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="curso" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-curso">Curso Universitário</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">MIT 6.S191: Introduction to Deep Learning</div>
+          <div class="card-source">Alexander Amini & Ava Amini · MIT</div>
+          <div class="card-desc">Melhor introdução universitária a Deep Learning, atualizada anualmente. Cobre CNNs, RNNs, Transformers, RL e modelos generativos. Aulas 1–2 funcionam em áudio; demais exigem tela.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~8 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🎓</span> Aulas 1–2 ok em áudio</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://introtodeeplearning.com/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">The Master Algorithm</div>
+          <div class="card-source">Pedro Domingos · University of Washington</div>
+          <div class="card-desc">Explica as 5 "tribos" do ML de forma narrativa: simbolistas, conexionistas, evolucionários, bayesianos e analogistas. Dá o mapa mental completo do campo — narrativa jornalística, zero dependência visual.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~12 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🏃</span> Treino moderado ok</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.youtube.com/watch?v=qIZ5PXLVZfo" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="video" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Canal YouTube</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">StatQuest with Josh Starmer — ML Series</div>
+          <div class="card-source">Josh Starmer · UNC Chapel Hill</div>
+          <div class="card-desc">Canal com mais de 1M inscritos, referência para entender os algoritmos de ML com intuição estatística real. Regressão, árvores, SVMs, redes neurais — cada vídeo é uma aula standalone de 15–30 min, sem enrolação.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 15–30 min/vídeo</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">👁️</span> Visual — use em casa</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ 100% Gratuito · YouTube</span>
+            <a href="https://www.youtube.com/@statquest" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="podcast" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-podcast">Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário → Avançado</span>
+            </div>
+          </div>
+          <div class="card-title">TWIML AI Podcast (This Week in Machine Learning)</div>
+          <div class="card-source">Sam Charrington</div>
+          <div class="card-desc">O podcast mais respeitado de ML/IA do mundo. Entrevistas com os maiores pesquisadores. Episódios selecionados funcionam como aulas profundas. Comece pelos episódios mais populares.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 45–90 min/ep</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://twimlai.com/podcast/twimlai/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MODULE 3 -->
+    <div class="module" id="mod3">
+      <div class="module-header">
+        <span class="module-num">MOD 03</span>
+        <div class="module-info">
+          <h2>IA Generativa e LLMs</h2>
+          <p>Como funcionam os modelos de linguagem. Do conceitual ao técnico, por quem os construiu.</p>
+        </div>
+      </div>
+      <div class="cards-grid">
+
+        <div class="card" data-type="curso" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-curso">Curso</span>
+              <span class="badge badge-level-iniciante">Iniciante</span>
+            </div>
+          </div>
+          <div class="card-title">Introduction to Generative AI — Google</div>
+          <div class="card-source">Google Cloud · Google Cloud Skills Boost</div>
+          <div class="card-desc">Curso oficial do Google sobre IA generativa — completamente gratuito, sem cadastro obrigatório. Cobre o que são LLMs, como funcionam, diferenças entre modelos, casos de uso. Direto ao ponto, ~45 min. Também disponível no YouTube.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~45 minutos</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ 100% Gratuito · Google</span>
+            <a href="https://www.youtube.com/watch?v=G2fqAlgmoPo" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Intro to Large Language Models</div>
+          <div class="card-source">Andrej Karpathy · Ex-OpenAI / Ex-Tesla AI</div>
+          <div class="card-desc">A melhor explicação densa de 1 hora sobre como LLMs funcionam, por alguém que os construiu por dentro. Arquitetura, pré-treinamento, fine-tuning, RLHF, scaling laws. Funciona como áudio se você já tem base.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~1 hora</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🎧</span> Áudio moderado</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://www.youtube.com/watch?v=zjkBMFhNj_g" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Co-Intelligence: Living and Working with AI</div>
+          <div class="card-source">Ethan Mollick · Wharton School, UPenn</div>
+          <div class="card-desc">O melhor livro de 2024 sobre como trabalhar com IA no dia a dia. Mollick pesquisa impacto de IA na produtividade. Como usar LLMs de verdade no trabalho, o que muda em criatividade e profissões.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~6 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🏃</span> Qualquer treino</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.youtube.com/watch?v=8FnOkxj0ZuA" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="video" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">A Hacker's Guide to Language Models</div>
+          <div class="card-source">Jeremy Howard · fast.ai / YouTube</div>
+          <div class="card-desc">Melhor vídeo prático de 2h para entender LLMs de verdade sem enrolação. Jeremy Howard cobre tokenização, fine-tuning, RLHF, RAG e como usar modelos de forma eficaz. Completamente gratuito no YouTube.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~2 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🎧</span> Áudio razoável</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ 100% Gratuito · YouTube</span>
+            <a href="https://www.youtube.com/watch?v=jkrNMKz9pWU" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="podcast" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-podcast">Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário → Avançado</span>
+            </div>
+          </div>
+          <div class="card-title">Latent Space Podcast</div>
+          <div class="card-source">Alessio Fanelli & Swyx</div>
+          <div class="card-desc">Melhor podcast para entender como engenheiros de IA pensam. Agentes, RAG, fine-tuning, como empresas reais implementam LLMs. Conversas técnicas mas muito verbais — selecione episódios por tema.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 60–90 min/ep</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://www.latent.space/podcast" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MODULE 4 -->
+    <div class="module" id="mod4">
+      <div class="module-header">
+        <span class="module-num">MOD 04</span>
+        <div class="module-info">
+          <h2>Limitações, Riscos, Ética e Alinhamento</h2>
+          <p>Visão crítica completa. Sem isso, o entendimento é parcial.</p>
+        </div>
+      </div>
+      <div class="cards-grid">
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">The Alignment Problem: Machine Learning and Human Values</div>
+          <div class="card-source">Brian Christian</div>
+          <div class="card-desc">O livro mais completo e bem escrito sobre problemas reais de alinhamento, viés e segurança em ML. Brian Christian é escritor literário — narrativa envolvente, zero dependência visual. Um dos melhores da lista.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~16 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">📝</span> Anote após ouvir</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://lexfridman.com/brian-christian/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">The Coming Wave: AI, Power, and Our Future</div>
+          <div class="card-source">Mustafa Suleyman · Co-fundador DeepMind, CEO Microsoft AI</div>
+          <div class="card-desc">Escrito por alguém que construiu IA frontier por décadas. Riscos existenciais, proliferação de tecnologia e contenção com credibilidade única. Narrativa fluida, mescla história pessoal com análise.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~11 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🏃</span> Treino moderado</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.ted.com/talks/mustafa_suleyman_what_is_an_ai_anyway" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Human Compatible: AI and the Problem of Control</div>
+          <div class="card-source">Stuart Russell · Coautor do livro-texto de IA mais usado no mundo</div>
+          <div class="card-desc">Russell é o pesquisador de IA mais respeitado escrevendo sobre o problema de controle. Por que sistemas com objetivos errados são perigosos, o que é inverse reward design. Técnico mas completamente acessível.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~9 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.youtube.com/watch?v=KsZI5oXV0L0" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="podcast" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-podcast">Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário → Avançado</span>
+            </div>
+          </div>
+          <div class="card-title">80,000 Hours Podcast — AI Safety Episodes</div>
+          <div class="card-source">80,000 Hours (Oxford)</div>
+          <div class="card-desc">Episódios com Paul Christiano, Yoshua Bengio, Jan Leike. Profundidade sobre risco existencial difícil de encontrar em outro lugar. Selecione episódios de AI Safety especificamente no site.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 2–3 horas/ep</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://80000hours.org/podcast/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MODULE 5 -->
+    <div class="module" id="mod5">
+      <div class="module-header">
+        <span class="module-num">MOD 05</span>
+        <div class="module-info">
+          <h2>Aplicações no Trabalho, Negócios e Produtividade</h2>
+          <p>IA no mundo real — casos, estratégia, manutenção semanal do repertório.</p>
+        </div>
+      </div>
+      <div class="cards-grid">
+
+        <div class="card" data-type="podcast" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-podcast">Podcast Semanal</span>
+              <span class="badge badge-level-iniciante">Iniciante</span>
+            </div>
+          </div>
+          <div class="card-title">Hard Fork</div>
+          <div class="card-source">Kevin Roose & Casey Newton · New York Times</div>
+          <div class="card-desc">Melhor podcast para acompanhar o ecossistema de IA semanalmente. Jornalismo tech acessível, humor, ritmo dinâmico. Mantém você "no jogo" sem exigir atenção total. Ideal para treinos pesados.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 40–60 min/ep</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🏃</span> Treino pesado ok</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://www.nytimes.com/column/hard-fork" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="podcast" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-podcast">Podcast</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Practical AI: Machine Learning, Data Science</div>
+          <div class="card-source">Chris Benson & Daniel Whitenack · Changelog</div>
+          <div class="card-desc">Foco direto em aplicações práticas e como organizações realmente usam IA. Mais concreto e menos especulativo que outros podcasts. Bom ponto de entrada antes do TWIML — mais acessível, menos técnico.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 30–60 min/ep</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://practicalai.fm/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Competing in the Age of AI</div>
+          <div class="card-source">Marco Iansiti & Karim Lakhani · Harvard Business School</div>
+          <div class="card-desc">Melhor livro sobre estratégia de negócios e IA por pesquisadores sérios. Como Amazon, Ant Financial e Google redesenharam operações. Frameworks diretamente transferíveis para contexto EPC e indústria pesada.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~7 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.youtube.com/watch?v=XDvQwYVFhcg" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="podcast" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-podcast">Podcast</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Hipsters.tech — Episódios de IA e ML</div>
+          <div class="card-source">Alura (Brasil)</div>
+          <div class="card-desc">Melhor opção brasileira de podcast tech com episódios de qualidade sobre IA, ML e dados. Não substitui os internacionais, mas ajuda a processar conceitos em português e conectar ao contexto brasileiro.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 60–90 min/ep</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Português (BR)</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://www.hipsters.tech/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MODULE 6 -->
+    <div class="module" id="mod6">
+      <div class="module-header">
+        <span class="module-num">MOD 06</span>
+        <div class="module-info">
+          <h2>Construção e Desenvolvimento de Soluções</h2>
+          <p>Para quem quer ir além do conceitual. Exige tela — sessões dedicadas.</p>
+        </div>
+      </div>
+      <div class="cards-grid">
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Série de Vídeos</span>
+              <span class="badge badge-level-intermediario">Intermediário → Avançado</span>
+            </div>
+          </div>
+          <div class="card-title">Neural Networks: Zero to Hero</div>
+          <div class="card-source">Andrej Karpathy · Ex-Tesla AI, Ex-OpenAI</div>
+          <div class="card-desc">A série mais respeitada para entender LLMs de dentro para fora. Constrói tudo do zero: autograd, backprop real, MLP, redes de linguagem, transformers.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~15 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">💻</span> Requer computador</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://karpathy.ai/zero-to-hero.html" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="curso" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-curso">Curso Prático</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Practical Deep Learning for Coders (fast.ai)</div>
+          <div class="card-source">Jeremy Howard & Rachel Thomas · fast.ai</div>
+          <div class="card-desc">O melhor curso prático de Deep Learning do mundo para quem já sabe Python. Abordagem top-down: resultados primeiro, teoria depois. Visão computacional, NLP, modelos generativos com PyTorch. Pré-req: Python básico.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~30 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">💻</span> Notebooks Jupyter</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Totalmente gratuito</span>
+            <a href="https://course.fast.ai/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="newsletter" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-newsletter">Newsletter</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">The Batch — Newsletter Semanal</div>
+          <div class="card-source">DeepLearning.AI · Andrew Ng</div>
+          <div class="card-desc">A melhor newsletter semanal de IA — curta, preparada, com perspectiva de um dos maiores especialistas do mundo. Os papers e desenvolvimentos mais importantes da semana, com contexto e análise. Assinatura imediata obrigatória.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 15–20 min/semana</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🎧</span> TTS funciona bem</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://www.deeplearning.ai/the-batch/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="blog" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-blog">Blog Técnico</span>
+              <span class="badge badge-level-intermediario">Intermediário → Avançado</span>
+            </div>
+          </div>
+          <div class="card-title">Simon Willison's Weblog</div>
+          <div class="card-source">Simon Willison · Criador do Django</div>
+          <div class="card-desc">Melhor fonte de análise técnica prática sobre LLMs. Cada post é uma aula aplicada: prompting avançado, function calling, RAG, segurança de LLMs. Leitura focada — use em sessões sentado.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 10–30 min/artigo</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://simonwillison.net/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MODULE 7 -->
+    <div class="module" id="mod7">
+      <div class="module-header">
+        <span class="module-num">MOD 07</span>
+        <div class="module-info">
+          <h2>Tendências, Fronteiras e o Futuro</h2>
+          <p>Onde o campo está indo. Acesso direto às mentes que estão construindo o próximo passo.</p>
+        </div>
+      </div>
+      <div class="cards-grid">
+
+        <div class="card" data-type="podcast" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-podcast">Podcast</span>
+              <span class="badge badge-level-intermediario">Variável</span>
+            </div>
+          </div>
+          <div class="card-title">Lex Fridman Podcast — Episódios de IA</div>
+          <div class="card-source">Lex Fridman · MIT</div>
+          <div class="card-desc">Entrevistas com Yann LeCun, Hinton, Sam Altman, Yoshua Bengio, Demis Hassabis, Ilya Sutskever. Nenhum outro podcast acessa essas pessoas com essa profundidade. Ep. recomendados: Altman #367, Karpathy #333, Hinton #452.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 2–4 horas/ep</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🏃</span> Treino leve a moderado</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://lexfridman.com/podcast/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="podcast" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-podcast">Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário → Avançado</span>
+            </div>
+          </div>
+          <div class="card-title">Dwarkesh Podcast — AI Episodes</div>
+          <div class="card-source">Dwarkesh Patel</div>
+          <div class="card-desc">As perguntas mais inteligentes e desafiadoras sobre IA disponíveis em podcast. Acessa Dario Amodei (Anthropic), Demis Hassabis (DeepMind), Leopold Aschenbrenner. Pensamento de fronteira — deixe para depois dos módulos 1–2.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> 1,5–3 horas/ep</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🧠</span> Alta atenção exigida</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://www.dwarkeshpatel.com/podcast" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card" data-type="ensaio" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-ensaio">Ensaio Longo</span>
+              <span class="badge badge-level-intermediario">Intermediário → Avançado</span>
+            </div>
+          </div>
+          <div class="card-title">Situational Awareness: The Decade Ahead</div>
+          <div class="card-source">Leopold Aschenbrenner · Ex-OpenAI</div>
+          <div class="card-desc">O documento mais controverso e informado sobre a trajetória da IA rumo à AGI. Escrito por alguém que estava dentro do processo. Leitura obrigatória para entender o debate atual. TTS funciona bem. Leia com espírito crítico.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~4–6 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🎧</span> TTS funciona</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://situational-awareness.ai/" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="video" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">AI 2041: Ten Visions for Our Future</div>
+          <div class="card-source">Kai-Fu Lee + Chen Qiufan</div>
+          <div class="card-desc">10 contos de ficção científica situados em 2041 + análise técnica de Kai-Fu Lee. Narração teatral, muito prazerosa. Perfeito para treinos intensos — formato narrativo funciona mesmo com atenção intermitente.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~15 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+            <span class="meta-item"><span class="meta-icon">🏃</span> Qualquer treino</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.ted.com/talks/kai_fu_lee_and_chen_qiufan_visions_for_the_future" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MODULE 8 -->
+    <div class="module" id="mod8">
+      <div class="module-header">
+        <span class="module-num">MOD 08</span>
+        <div class="module-info">
+          <h2>Consolidação e Repertório</h2>
+          <p>Materiais que integram tudo — visão crítica, profundidade e síntese final.</p>
+        </div>
+      </div>
+      <div class="cards-grid">
+
+        <div class="card" data-type="video" data-cost="free">
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra / Podcast</span>
+              <span class="badge badge-level-intermediario">Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">Artificial Intelligence: A Guide for Thinking Humans</div>
+          <div class="card-source">Melanie Mitchell · Santa Fe Institute</div>
+          <div class="card-desc">O livro mais equilibrado e intelectualmente honesto sobre o estado real da IA — sem hype, sem alarmismo. Mitchell questiona o que a IA realmente entende. Excelente livro de consolidação após ter os fundamentos técnicos.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~10 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">YouTube / TED · Gratuito</span>
+            <a href="https://www.youtube.com/watch?v=jYFPgAVvFlk" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="card complementary" data-type="video" data-cost="free">
+          <div class="complementary-label">Complementar</div>
+          <div class="card-top">
+            <div class="card-badges">
+              <span class="badge badge-type-video">Palestra</span>
+              <span class="badge badge-level-iniciante">Iniciante → Intermediário</span>
+            </div>
+          </div>
+          <div class="card-title">MIT 6.S094: Introduction to Deep Learning (Lex Fridman)</div>
+          <div class="card-source">Lex Fridman · MIT</div>
+          <div class="card-desc">Uma das aulas de introdução mais acessíveis e motivadoras sobre deep learning. Lex é muito verbal — funciona razoavelmente como áudio. Bom ponto de consolidação narrativa após os módulos técnicos.</div>
+          <div class="card-meta">
+            <span class="meta-item"><span class="meta-icon">🕐</span> ~2 horas</span>
+            <span class="meta-item"><span class="meta-icon">🌐</span> Inglês</span>
+          </div>
+          <div class="card-footer">
+            <span class="cost-badge cost-free">✓ Gratuito</span>
+            <a href="https://www.youtube.com/watch?v=1L0TKZQcUtA" target="_blank" class="access-btn">
+              Acessar
+              <svg viewBox="0 0 10 10" fill="none"><path d="M1 5h8M5 1l4 4-4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- TOP 10 -->
+  <section id="top10">
+    <div class="section-header">
+      <div class="section-tag">Prioridade máxima</div>
+      <h2 class="section-title">Os 10 materiais <em>essenciais</em></h2>
+      <p class="section-desc">Em ordem recomendada de consumo. Se só tiver tempo para 10, são esses.</p>
+    </div>
+
+    <div class="top10">
+      <div class="top10-header">
+        <div class="top10-icon">🎯</div>
+        <div>
+          <div class="top10-title">Sequência Recomendada</div>
+          
+        </div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank gold-rank">1</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://www.youtube.com/watch?v=gR8QvFmNuLE" target="_blank" class="top10-link">CS50's Intro to AI — Harvard (YouTube) ↗</a></div>
+          <div class="top10-why">Passaporte de entrada. Vocabulário e fundamentos de IA sem custo algum. Produzido por Harvard, aulas verbais e claras.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank gold-rank">2</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://lexfridman.com/max-tegmark-3/" target="_blank" class="top10-link">Life 3.0 — Max Tegmark ↗</a></div>
+          <div class="top10-why">Visão de mundo completa. Lido cedo, ilumina tudo que vem depois. Narrativa excelente.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank gold-rank">3</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://course.elementsofai.com/" target="_blank" class="top10-link">Elements of AI — University of Helsinki ↗</a></div>
+          <div class="top10-why">Consolida fundamentos com exercícios. O curso gratuito mais completo do mundo.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank silver-rank">4</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://www.youtube.com/watch?v=G2fqAlgmoPo" target="_blank" class="top10-link">Introduction to Generative AI — Google (YouTube) ↗</a></div>
+          <div class="top10-why">O presente da IA. Sem isso, falta contexto para os LLMs que você usa todo dia. Gratuito, direto ao ponto.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank silver-rank">5</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://www.3blue1brown.com/topics/neural-networks" target="_blank" class="top10-link">3Blue1Brown — Neural Networks Series ↗</a></div>
+          <div class="top10-why">Faz os conceitos "clicarem" de verdade. Depois disso você entende o que está acontecendo por dentro.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank silver-rank">6</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://lexfridman.com/brian-christian/" target="_blank" class="top10-link">The Alignment Problem — Brian Christian ↗</a></div>
+          <div class="top10-why">Profundidade crítica essencial. Sem entender os limites e riscos, a visão é incompleta.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank bronze-rank">7</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://www.youtube.com/watch?v=8FnOkxj0ZuA" target="_blank" class="top10-link">Co-Intelligence — Ethan Mollick ↗</a></div>
+          <div class="top10-why">Ponte entre entendimento e uso real. Como incorporar IA no trabalho de verdade.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank bronze-rank">8</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://www.ted.com/talks/kai_fu_lee_how_ai_can_save_our_humanity" target="_blank" class="top10-link">AI Superpowers — Kai-Fu Lee ↗</a></div>
+          <div class="top10-why">Perspectiva geopolítica e econômica que nenhum outro livro dá com essa clareza.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank bronze-rank">9</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://lexfridman.com/podcast/" target="_blank" class="top10-link">Lex Fridman Podcast — Episódios Selecionados ↗</a></div>
+          <div class="top10-why">Acesso direto às mentes que construíram a IA moderna. Incomparável para repertório.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+
+      <div class="top10-item">
+        <div class="top10-rank" style="color:var(--text3)">10</div>
+        <div class="top10-content">
+          <div class="top10-name"><a href="https://www.dwarkeshpatel.com/podcast" target="_blank" class="top10-link">Dwarkesh Podcast — AI Episodes ↗</a></div>
+          <div class="top10-why">Pensamento de fronteira. Onde o campo está indo de verdade. Deixe para o final.</div>
+        </div>
+        <div class="top10-gym"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  
+
+  <div class="divider"></div>
+
+  <!-- PLANS -->
+  <section id="planos">
+    <div class="section-header">
+      <div class="section-tag">Planos de estudo</div>
+      <h2 class="section-title">3 ritmos, <em>1 destino</em></h2>
+      <p class="section-desc">Cada plano considera sessões de 30 a 60 minutos. Escolha o que se encaixa na sua rotina atual.</p>
+    </div>
+
+    <div class="plans">
+
+      <div class="plan-card">
+        <div class="plan-header">
+          <div class="plan-duration">Plano intensivo</div>
+          <div class="plan-title">2 Semanas</div>
+          <div class="plan-desc">Para quem quer base rápida. ~1h/dia. Foco nos essenciais.</div>
+        </div>
+        <div class="plan-body">
+          <div class="plan-week">
+            <div class="plan-week-title">Semana 1</div>
+            <div class="plan-item">Dias 1–2: AI for Everyone (aulas 1–4)</div>
+            <div class="plan-item">Dia 3: AI for Everyone (aulas finais)</div>
+            <div class="plan-item">Dias 4–6: Elements of AI cap 1–6 — leitura casa</div>
+            <div class="plan-item">Dia 7: Life 3.0 pt. 1</div>
+          </div>
+          <div class="plan-week">
+            <div class="plan-week-title">Semana 2</div>
+            <div class="plan-item">Dias 8–9: Life 3.0 conclusão</div>
+            <div class="plan-item">Dia 10: 3Blue1Brown série completa — casa (tela)</div>
+            <div class="plan-item">Dia 11: Generative AI for Everyone</div>
+            <div class="plan-item">Dias 12–13: Co-Intelligence</div>
+            <div class="plan-item">Dia 14: Lex Fridman ep. Karpathy ou Altman</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-header">
+          <div class="plan-duration">Plano sustentável</div>
+          <div class="plan-title">4 Semanas</div>
+          <div class="plan-desc">Ritmo equilibrado. Cobre fundamentos + IA generativa + riscos. ~45 min/dia.</div>
+        </div>
+        <div class="plan-body">
+          <div class="plan-week">
+            <div class="plan-week-title">Semana 1 — Fundamentos</div>
+            <div class="plan-item">Dias 1–3: AI for Everyone completo</div>
+            <div class="plan-item">Dias 4–5: Elements of AI cap 1–3</div>
+            <div class="plan-item">Dias 6–7: Life 3.0 início</div>
+          </div>
+          <div class="plan-week">
+            <div class="plan-week-title">Semana 2 — Técnico</div>
+            <div class="plan-item">Dias 8–9: Life 3.0 conclusão</div>
+            <div class="plan-item">Dias 10–11: 3Blue1Brown (casa, 2 sessões)</div>
+            <div class="plan-item">Dias 12–14: MIT 6.S191 aulas 1–4</div>
+          </div>
+          <div class="plan-week">
+            <div class="plan-week-title">Semana 3 — Gen AI + Negócios</div>
+            <div class="plan-item">Dias 15–16: Generative AI for Everyone</div>
+            <div class="plan-item">Dias 17–18: Co-Intelligence</div>
+            <div class="plan-item">Dias 19–21: AI Superpowers</div>
+          </div>
+          <div class="plan-week">
+            <div class="plan-week-title">Semana 4 — Fronteiras</div>
+            <div class="plan-item">Dias 22–24: The Alignment Problem cap 1–6</div>
+            <div class="plan-item">Dias 25–26: Lex Fridman 2 episódios</div>
+            <div class="plan-item">Dias 27–28: Dwarkesh + início Competing in the Age of AI</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-header">
+          <div class="plan-duration">Plano profundo</div>
+          <div class="plan-title">8 Semanas</div>
+          <div class="plan-desc">Cobertura completa da trilha. Nível intermediário avançado ao final. ~45 min/dia + fins de semana.</div>
+        </div>
+        <div class="plan-body">
+          <div class="plan-week">
+            <div class="plan-week-title">Semanas 1–2</div>
+            <div class="plan-item">Módulo 1 completo: AI for Everyone, Elements of AI, Life 3.0, Brief History of AI</div>
+          </div>
+          <div class="plan-week">
+            <div class="plan-week-title">Semanas 3–4</div>
+            <div class="plan-item">Módulo 2 completo: 3Blue1Brown, MIT 6.S191, The Master Algorithm</div>
+          </div>
+          <div class="plan-week">
+            <div class="plan-week-title">Semanas 5–6</div>
+            <div class="plan-item">Módulos 3 + 4: Gen AI for Everyone, Karpathy LLMs, The Alignment Problem, The Coming Wave, Human Compatible</div>
+          </div>
+          <div class="plan-week">
+            <div class="plan-week-title">Semanas 7–8</div>
+            <div class="plan-item">Módulos 5–8: Co-Intelligence, Competing in AI, Lex Fridman, Dwarkesh, Situational Awareness, AI 2041, Artificial Intelligence (Mitchell)</div>
+          </div>
+          <div class="plan-week">
+            <div class="plan-week-title">Manutenção contínua (paralelo)</div>
+            <div class="plan-item">The Batch toda semana — 15 min</div>
+            <div class="plan-item">Hard Fork toda semana</div>
+            <div class="plan-item">Hipsters.tech 1x/semana — opcional PT-BR</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- EVOLUÇÃO -->
+  <section id="evolucao">
+    <div class="section-header">
+      <div class="section-tag">Mapa de evolução</div>
+      <h2 class="section-title">Como você vai <em>evoluir</em></h2>
+    </div>
+
+    <div class="progress-section">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px;">
+
+        <div>
+          <div style="font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px;">Após Módulo 1</div>
+          <div class="progress-item" style="margin-bottom: 12px;">
+            <div class="progress-label">Vocabulário técnico</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:30%"></div></div>
+          </div>
+          <div class="progress-item" style="margin-bottom: 12px;">
+            <div class="progress-label">Visão estratégica</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:55%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label">Hype vs. Realidade</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:35%"></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px;">Após Módulos 2–3</div>
+          <div class="progress-item" style="margin-bottom: 12px;">
+            <div class="progress-label">Vocabulário técnico</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div>
+          </div>
+          <div class="progress-item" style="margin-bottom: 12px;">
+            <div class="progress-label">Entendimento técnico</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:55%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label">Capacidade de aplicação</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:45%"></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px;">Após Módulos 4–5</div>
+          <div class="progress-item" style="margin-bottom: 12px;">
+            <div class="progress-label">Visão crítica</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:80%"></div></div>
+          </div>
+          <div class="progress-item" style="margin-bottom: 12px;">
+            <div class="progress-label">Visão estratégica</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:85%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label">Hype vs. Realidade</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:75%"></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0. Ouça com uma pergunta em mente. Anote ao sair. Aplique em projetos reais. O que você está construindo na MIP é o melhor laboratório que você poderia ter.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-logo">Trilha de <em>IA</em> — Carlos</div>
+    <div class="footer-text">
+      Seleção sênior produzida em março de 2026.<br>
+      8 módulos · 28 materiais · ~180h de conteúdo.<br>
+      Do iniciante ao intermediário avançado — preparado para funcionar em movimento.
+    </div>
+  </div>
+</footer>
+
+<script>
+  // FILTER FUNCTIONALITY
+  function filterCards(type, btn) {
+    // Update active button
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    // Show/hide cards
+    const cards = document.querySelectorAll('.card');
+    cards.forEach(card => {
+      if (type === 'all') {
+        card.style.display = '';
+        card.style.opacity = card.classList.contains('complementary') ? '0.75' : '1';
+        return;
+      }
+      
+      const cardType = card.getAttribute('data-type') || '';
+      const cardGym = card.getAttribute('data-gym') || '';
+      const cardCost = card.getAttribute('data-cost') || '';
+
+      let show = false;
+      if (type === 'video' && (cardType === 'video' || cardType === 'youtube')) show = true;
+      if (type === 'podcast' && cardType === 'podcast') show = true;
+      if (type === 'curso' && cardType === 'curso') show = true;
+      if (type === 'video' && cardType === 'video') show = true;
+      if (type === 'gym-high' && cardGym === 'gym-high') show = true;
+      if (type === 'free' && cardCost === 'free') show = true;
+
+      if (show) {
+        card.style.display = '';
+        card.style.opacity = card.classList.contains('complementary') ? '0.75' : '1';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+
+  // NAV ACTIVE STATE
+  const sections = document.querySelectorAll('section[id]');
+  const navItems = document.querySelectorAll('.nav-item');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navItems.forEach(item => {
+          item.classList.remove('active');
+          if (item.getAttribute('href') === '#' + entry.target.id) {
+            item.classList.add('active');
+          }
+        });
+      }
+    });
+  }, { threshold: 0.2 });
+
+  sections.forEach(s => observer.observe(s));
+
+  // ANIMATE PROGRESS BARS ON SCROLL
+  const progressFills = document.querySelectorAll('.progress-fill');
+  const progressObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.transition = 'width 1.2s cubic-bezier(0.4, 0, 0.2, 1)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  progressFills.forEach(fill => {
+    const targetWidth = fill.style.width;
+    fill.style.width = '0%';
+    progressObserver.observe(fill);
+    setTimeout(() => { fill.style.width = targetWidth; }, 300);
+  });
+</script>
+
+
+<!-- AUTHOR FOOTER -->
+<footer class="author-footer">
+  <div class="author-footer-inner">
+
+    <div class="author-photo-wrap">
+      <div class="author-avatar">
+        <img src="data:image/png;base64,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" alt="Carlos Carneiro">
+      </div>
+      <div class="author-qr">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=https://www.linkedin.com/in/carlos-carneiro-pmp" alt="QR Code LinkedIn Carlos Carneiro" loading="lazy">
+        <span>LinkedIn</span>
+      </div>
+    </div>
+
+    <div class="author-info">
+      <div class="author-label">Sobre o autor</div>
+      <div class="author-name">Carlos Carneiro</div>
+      <div class="author-title">Gerente de Planejamento e Controle</div>
+      <p class="author-bio">
+        Especialista em gestão de projetos na indústria de montagem industrial pesada, com foco em mineração,
+        siderurgia, petróleo &amp; gás, celulose e termoelétricas. Aprofundou-se em Inteligência Artificial como ferramenta
+        estratégica para projetos complexos e tomada de decisão baseada em dados — e montou esta trilha para
+        organizar o próprio aprendizado de forma acessível e consistente.
+      </p>
+      <a href="https://www.linkedin.com/in/carlos-carneiro-pmp" target="_blank" class="author-linkedin-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+        </svg>
+        Conectar no LinkedIn
+      </a>
+    </div>
+
+  </div>
+  <div class="footer-copy">© 2026 Carlos Carneiro · Trilha de IA — Todos os recursos são de terceiros e seus respectivos autores</div>
+</footer>
+
+</body>
+</html>
